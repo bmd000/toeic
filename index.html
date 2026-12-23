@@ -843,10 +843,13 @@
         if (pool[currentIndex % pool.length]?.id === currentId) {
           currentIndex += 1;
         }
+        pool = shuffleArray(pool);
+        currentIndex = 0;
         renderQuestion();
         return;
       }
-      currentIndex += 1;
+      pool = shuffleArray(pool);
+      currentIndex = 0;
       renderQuestion();
     }
 
@@ -911,7 +914,7 @@
 
           wrongRecords = Array.from(map.values());
           saveWrongRecords();
-          buildPool(false);
+          buildPool(true);
           showToast(`오답 기록 ${merged}건을 복원했습니다.`);
         } catch (_) {
           showToast('올바른 JSON 백업 파일이 아닙니다.');
@@ -1017,7 +1020,7 @@
 
           customQuestions = Array.from(customMap.values());
           saveCustomQuestions();
-          buildPool(false);
+          buildPool(true);
           const skipMsg = skipped > 0 ? ` (건너뜀 ${skipped}개)` : '';
           showToast(`업로드 완료: 추가 ${added}개, 갱신 ${updated}개${skipMsg}`);
         } catch (_) {
@@ -1048,11 +1051,23 @@
     }
 
     // === 이벤트 바인딩 ===
-    btnUploadExcel.addEventListener('click', () => excelInput.click());
+    btnUploadExcel.addEventListener('click', () => {
+      excelInput.click();
+      buildPool(true);
+    });
     excelInput.addEventListener('change', (e) => handleExcelUpload(e.target.files[0]));
-    btnTemplate.addEventListener('click', downloadTemplate);
-    btnExportJson.addEventListener('click', exportWrongJson);
-    btnImportJson.addEventListener('click', () => jsonInput.click());
+    btnTemplate.addEventListener('click', () => {
+      downloadTemplate();
+      buildPool(true);
+    });
+    btnExportJson.addEventListener('click', () => {
+      exportWrongJson();
+      buildPool(true);
+    });
+    btnImportJson.addEventListener('click', () => {
+      jsonInput.click();
+      buildPool(true);
+    });
     jsonInput.addEventListener('change', (e) => importWrongJson(e.target.files[0]));
 
     btnO.addEventListener('click', () => submitOX(true));
@@ -1062,7 +1077,7 @@
     tabButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         currentFilter = btn.dataset.filter;
-        buildPool(false);
+        buildPool(true);
       });
     });
 
@@ -1083,7 +1098,7 @@
       saveWrongRecords();
       saveStats();
       resetModal.classList.add('hidden');
-      buildPool(false);
+      buildPool(true);
       showToast('오답 기록과 통계를 초기화했습니다.');
     });
     resetModal.addEventListener('click', (e) => {
@@ -1097,7 +1112,7 @@
       customQuestions = [];
       saveCustomQuestions();
       clearUploadModal.classList.add('hidden');
-      buildPool(false);
+      buildPool(true);
       showToast('업로드 문항을 삭제하고 기본 28문항으로 복구했습니다.');
     });
     clearUploadModal.addEventListener('click', (e) => {
