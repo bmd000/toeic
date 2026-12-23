@@ -109,7 +109,18 @@
     </header>
 
     <!-- 컨트롤 버튼 바 -->
-    <section aria-label="데이터 및 기록 관리" class="flex flex-wrap items-center gap-1.5 mb-2">
+    <div class="mb-2">
+      <button
+        id="btnToggleTools"
+        type="button"
+        aria-expanded="false"
+        aria-controls="managementTools"
+        class="px-3 py-1.5 text-xs font-medium text-[#3f3f46] bg-white border border-[#e4e4e7] rounded-lg hover:bg-zinc-50 active:scale-[0.98] transition"
+      >
+        관리 도구 보기
+      </button>
+    </div>
+    <section id="managementTools" aria-label="데이터 및 기록 관리" class="hidden flex flex-wrap items-center gap-1.5 mb-2">
       <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
       <input id="jsonInput" type="file" accept=".json,application/json" class="hidden" />
 
@@ -558,6 +569,8 @@
     const resetModal = el('resetModal');
     const clearUploadModal = el('clearUploadModal');
     const tabButtons = document.querySelectorAll('.tab-btn');
+    const btnToggleTools = el('btnToggleTools');
+    const managementTools = el('managementTools');
 
     function speakCurrentVerb() {
       if (!('speechSynthesis' in window)) {
@@ -1182,6 +1195,12 @@
     btnO.addEventListener('click', () => submitOX(true));
     btnX.addEventListener('click', () => submitOX(false));
     btnNext.addEventListener('click', nextQuestion);
+
+    btnToggleTools.addEventListener('click', () => {
+      const isHidden = managementTools.classList.toggle('hidden');
+      btnToggleTools.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+      btnToggleTools.textContent = isHidden ? '관리 도구 보기' : '관리 도구 숨기기';
+    });
 
     tabButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
