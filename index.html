@@ -1160,6 +1160,21 @@
       showToast('양식 파일(toeic_verb_template.xlsx)을 다운로드했습니다.');
     }
 
+    async function autoLoadTemplateWorkbook() {
+      if (typeof XLSX === 'undefined') {
+        showToast('엑셀 라이브러리를 불러오지 못해 템플릿을 자동 업로드할 수 없습니다.');
+        return;
+      }
+      try {
+        const response = await fetch('./toeic_verbs_600_template.xlsx', { cache: 'no-store' });
+        if (!response.ok) throw new Error(`템플릿 응답 오류: ${response.status}`);
+        const blob = await response.blob();
+        handleExcelUpload(blob);
+      } catch (_) {
+        showToast('같은 폴더 템플릿을 자동으로 불러오지 못했습니다.');
+      }
+    }
+
     // === 이벤트 바인딩 ===
     btnUploadExcel.addEventListener('click', () => excelInput.click());
     excelInput.addEventListener('change', (e) => handleExcelUpload(e.target.files[0]));
@@ -1265,6 +1280,7 @@
 
     // 시작: 페이지 첫 실행/새로고침 시 문제 자동 셔플
     buildPool(true);
+    autoLoadTemplateWorkbook();
   </script>
 </body>
 </html>
