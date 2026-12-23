@@ -91,12 +91,25 @@
             뜻(6지선다) · 자/타동사 · 전치사 · 수/태/시
           </p>
         </div>
-        <span
-          id="wrongBadge"
-          class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white border border-[#e4e4e7] text-[#18181b] tabular-nums"
-        >
-          미해결 오답 0개
-        </span>
+        <div class="shrink-0 flex items-center gap-1.5">
+          <span
+            id="wrongBadge"
+            class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-white border border-[#e4e4e7] text-[#18181b] tabular-nums"
+          >
+            미해결 오답 0개
+          </span>
+          <button
+            id="btnToggleTools"
+            type="button"
+            aria-label="관리 도구 보기"
+            title="관리 도구"
+            aria-expanded="false"
+            aria-controls="managementTools"
+            class="w-8 h-8 inline-flex items-center justify-center rounded-full text-base bg-white border border-[#e4e4e7] text-[#3f3f46] hover:bg-zinc-50 active:scale-[0.96] transition"
+          >
+            ⚙
+          </button>
+        </div>
       </div>
 
       <!-- 통계 바 -->
@@ -109,17 +122,6 @@
     </header>
 
     <!-- 컨트롤 버튼 바 -->
-    <div class="mb-2">
-      <button
-        id="btnToggleTools"
-        type="button"
-        aria-expanded="false"
-        aria-controls="managementTools"
-        class="px-3 py-1.5 text-xs font-medium text-[#3f3f46] bg-white border border-[#e4e4e7] rounded-lg hover:bg-zinc-50 active:scale-[0.98] transition"
-      >
-        관리 도구 보기
-      </button>
-    </div>
     <section id="managementTools" aria-label="데이터 및 기록 관리" class="hidden flex flex-wrap items-center gap-1.5 mb-2">
       <input id="excelInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
       <input id="jsonInput" type="file" accept=".json,application/json" class="hidden" />
@@ -1199,7 +1201,8 @@
     btnToggleTools.addEventListener('click', () => {
       const isHidden = managementTools.classList.toggle('hidden');
       btnToggleTools.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
-      btnToggleTools.textContent = isHidden ? '관리 도구 보기' : '관리 도구 숨기기';
+      btnToggleTools.setAttribute('aria-label', isHidden ? '관리 도구 보기' : '관리 도구 숨기기');
+      btnToggleTools.title = isHidden ? '관리 도구' : '관리 도구 닫기';
     });
 
     tabButtons.forEach((btn) => {
