@@ -71,11 +71,6 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
-  <div id="userSwitcher" class="fixed top-3 right-3 z-40 flex items-center gap-1 rounded-xl border border-[#e4e4e7] bg-white p-1 shadow-sm" aria-label="사용자 선택">
-    <button type="button" data-user="A1" class="user-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition">A1</button>
-    <button type="button" data-user="A2" class="user-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition">A2</button>
-    <button type="button" data-user="A3" class="user-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition">A3</button>
-  </div>
   <main class="w-full max-w-[600px]">
     <!-- 헤더 & 통계 바 -->
     <header class="mb-4 px-0.5">
@@ -120,7 +115,7 @@
       <button
         id="btnTemplate"
         type="button"
-        class="hidden px-3 py-1.5 text-xs font-medium text-[#3f3f46] bg-white border border-[#e4e4e7] rounded-lg hover:bg-zinc-50 hover:text-[#18181b] active:scale-[0.98] transition"
+        class="px-3 py-1.5 text-xs font-medium text-[#3f3f46] bg-white border border-[#e4e4e7] rounded-lg hover:bg-zinc-50 hover:text-[#18181b] active:scale-[0.98] transition"
       >
         양식 받기
       </button>
@@ -359,17 +354,9 @@
       agreement: '수·태·시',
     };
 
-    const USERS = ['A1', 'A2', 'A3'];
-    const ACTIVE_USER_STORAGE_KEY = 'toeic_verb_master_active_user';
-    const WRONG_STORAGE_PREFIX = 'toeic_verb_master_wrong_v2';
-    const STATS_STORAGE_PREFIX = 'toeic_verb_master_stats_v2';
+    const WRONG_STORAGE_KEY = 'toeic_verb_master_wrong_v2';
+    const STATS_STORAGE_KEY = 'toeic_verb_master_stats_v2';
     const CUSTOM_STORAGE_KEY = 'toeic_verb_master_custom_v2';
-    const LEGACY_WRONG_STORAGE_KEY = 'toeic_verb_master_wrong_v2';
-    const LEGACY_STATS_STORAGE_KEY = 'toeic_verb_master_stats_v2';
-    let currentUser = localStorage.getItem(ACTIVE_USER_STORAGE_KEY);
-    if (!USERS.includes(currentUser)) currentUser = 'A1';
-    const wrongStorageKey = () => `${WRONG_STORAGE_PREFIX}_${currentUser}`;
-    const statsStorageKey = () => `${STATS_STORAGE_PREFIX}_${currentUser}`;
 
 
     function shuffleArray(arr) {
@@ -405,13 +392,8 @@
       }
     }
 
-    function loadWrongRecords(user = currentUser) {
-      let raw = localStorage.getItem(`${WRONG_STORAGE_PREFIX}_${user}`);
-      if (!raw && user === 'A1') {
-        raw = localStorage.getItem(LEGACY_WRONG_STORAGE_KEY);
-        if (raw) localStorage.setItem(`${WRONG_STORAGE_PREFIX}_${user}`, raw);
-      }
-      const parsed = safeParse(raw, []);
+    function loadWrongRecords() {
+      const parsed = safeParse(localStorage.getItem(WRONG_STORAGE_KEY), []);
       if (!Array.isArray(parsed)) return [];
       return parsed.map((r) => ({
         id: String(r.id),
@@ -426,13 +408,8 @@
       }));
     }
 
-    function loadStats(user = currentUser) {
-      let raw = localStorage.getItem(`${STATS_STORAGE_PREFIX}_${user}`);
-      if (!raw && user === 'A1') {
-        raw = localStorage.getItem(LEGACY_STATS_STORAGE_KEY);
-        if (raw) localStorage.setItem(`${STATS_STORAGE_PREFIX}_${user}`, raw);
-      }
-      const parsed = safeParse(raw, {});
+    function loadStats() {
+      const parsed = safeParse(localStorage.getItem(STATS_STORAGE_KEY), {});
       return {
         totalAnswered: Number(parsed.totalAnswered) || 0,
         totalCorrect: Number(parsed.totalCorrect) || 0,
@@ -447,7 +424,7 @@
 
     function saveWrongRecords() {
       try {
-        localStorage.setItem(wrongStorageKey(), JSON.stringify(wrongRecords));
+        localStorage.setItem(WRONG_STORAGE_KEY, JSON.stringify(wrongRecords));
       } catch (_) {
         showToast('오답 기록 저장 공간이 부족합니다.');
       }
@@ -455,7 +432,7 @@
 
     function saveStats() {
       try {
-        localStorage.setItem(statsStorageKey(), JSON.stringify(stats));
+        localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
       } catch (_) {}
     }
 
@@ -530,31 +507,6 @@
     const resetModal = el('resetModal');
     const clearUploadModal = el('clearUploadModal');
     const tabButtons = document.querySelectorAll('.tab-btn');
-    const userButtons = document.querySelectorAll('.user-btn');
-
-    function updateUserSwitcherUI() {
-      userButtons.forEach((btn) => {
-        const active = btn.dataset.user === currentUser;
-        btn.className = active
-          ? 'user-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#18181b] text-white transition'
-          : 'user-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#52525b] hover:bg-zinc-100 transition';
-      });
-    }
-
-    function switchUser(user) {
-      if (!USERS.includes(user) || user === currentUser) return;
-      currentUser = user;
-      localStorage.setItem(ACTIVE_USER_STORAGE_KEY, currentUser);
-      wrongRecords = loadWrongRecords(currentUser);
-      stats = loadStats(currentUser);
-      updateUserSwitcherUI();
-      buildPool(true);
-      showToast(`${currentUser} 사용자 기록을 불러왔습니다.`);
-    }
-
-    userButtons.forEach((btn) => {
-      btn.addEventListener('click', () => switchUser(btn.dataset.user));
-    });
 
     function escapeHtml(str) {
       return String(str ?? '')
@@ -802,7 +754,6 @@
       }
       saveStats();
       saveWrongRecords();
-      autoSaveWrongXlsx();
       updateHeaderUI();
       updateWrongSummaryPanel();
     }
@@ -900,41 +851,10 @@
     }
 
     // === 오답 JSON 내보내기 / 가져오기 ===
-    function autoSaveWrongXlsx() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = wrongRecords.map((r) => ({
-        사용자: currentUser,
-        문항ID: r.id,
-        동사: r.verb || '',
-        카테고리: r.category || '',
-        문제: r.prompt || '',
-        오답횟수: r.count || 0,
-        마지막선택: r.lastChoice || '',
-        정답: r.correctAnswer || '',
-        마지막오답일시: r.lastWrongAt || '',
-        해결여부: r.resolved ? '복습 완료' : '미해결',
-      }));
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), '오답기록');
-      XLSX.utils.book_append_sheet(
-        wb,
-        XLSX.utils.json_to_sheet([{
-          사용자: currentUser,
-          총문항수: stats.totalAnswered || 0,
-          정답수: stats.totalCorrect || 0,
-          정답률: stats.totalAnswered ? `${Math.round((stats.totalCorrect / stats.totalAnswered) * 100)}%` : '0%',
-          연속정답: stats.streak || 0,
-        }]),
-        '통계'
-      );
-      XLSX.writeFile(wb, `${currentUser}.xlsx`);
-    }
-
     function exportWrongJson() {
       const payload = {
         exportedAt: new Date().toISOString(),
-        user: currentUser,
-        storageKey: wrongStorageKey(),
+        storageKey: WRONG_STORAGE_KEY,
         stats,
         wrongRecords,
       };
@@ -942,9 +862,11 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `toeic_wrong_records_${currentUser}_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `toeic_wrong_records_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 0);
       showToast(`오답 기록 ${wrongRecords.length}건을 JSON으로 내보냈습니다.`);
     }
 
@@ -989,7 +911,6 @@
 
           wrongRecords = Array.from(map.values());
           saveWrongRecords();
-          autoSaveWrongXlsx();
           buildPool(false);
           showToast(`오답 기록 ${merged}건을 복원했습니다.`);
         } catch (_) {
@@ -1126,22 +1047,6 @@
       showToast('양식 파일(toeic_verb_template.xlsx)을 다운로드했습니다.');
     }
 
-    async function autoLoadTemplateWorkbook() {
-      try {
-        const response = await fetch('./toeic_verbs_600_template.xlsx', { cache: 'no-store' });
-        if (!response.ok) return;
-        const blob = await response.blob();
-        const file = new File([blob], 'toeic_verbs_600_template.xlsx', {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        });
-        handleExcelUpload(file);
-      } catch (_) {
-        if (location.protocol === 'file:') {
-          showToast('같은 폴더 엑셀 자동 불러오기는 로컬 서버로 열 때 사용할 수 있습니다.');
-        }
-      }
-    }
-
     // === 이벤트 바인딩 ===
     btnUploadExcel.addEventListener('click', () => excelInput.click());
     excelInput.addEventListener('change', (e) => handleExcelUpload(e.target.files[0]));
@@ -1177,7 +1082,6 @@
       stats = { totalAnswered: 0, totalCorrect: 0, streak: 0 };
       saveWrongRecords();
       saveStats();
-      autoSaveWrongXlsx();
       resetModal.classList.add('hidden');
       buildPool(false);
       showToast('오답 기록과 통계를 초기화했습니다.');
@@ -1229,10 +1133,8 @@
       }
     });
 
-    updateUserSwitcherUI();
     // 시작: 페이지 첫 실행/새로고침 시 문제 자동 셔플
     buildPool(true);
-    autoLoadTemplateWorkbook();
   </script>
 </body>
 </html>
