@@ -120,7 +120,7 @@
       <button
         id="btnTemplate"
         type="button"
-        class="px-3 py-1.5 text-xs font-medium text-[#3f3f46] bg-white border border-[#e4e4e7] rounded-lg hover:bg-zinc-50 hover:text-[#18181b] active:scale-[0.98] transition"
+        class="hidden px-3 py-1.5 text-xs font-medium text-[#3f3f46] bg-white border border-[#e4e4e7] rounded-lg hover:bg-zinc-50 hover:text-[#18181b] active:scale-[0.98] transition"
       >
         양식 받기
       </button>
@@ -927,7 +927,7 @@
         }]),
         '통계'
       );
-      XLSX.writeFile(wb, `toeic_wrong_${currentUser}.xlsx`);
+      XLSX.writeFile(wb, `${currentUser}.xlsx`);
     }
 
     function exportWrongJson() {
@@ -1126,6 +1126,22 @@
       showToast('양식 파일(toeic_verb_template.xlsx)을 다운로드했습니다.');
     }
 
+    async function autoLoadTemplateWorkbook() {
+      try {
+        const response = await fetch('./toeic_verbs_600_template.xlsx', { cache: 'no-store' });
+        if (!response.ok) return;
+        const blob = await response.blob();
+        const file = new File([blob], 'toeic_verbs_600_template.xlsx', {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        handleExcelUpload(file);
+      } catch (_) {
+        if (location.protocol === 'file:') {
+          showToast('같은 폴더 엑셀 자동 불러오기는 로컬 서버로 열 때 사용할 수 있습니다.');
+        }
+      }
+    }
+
     // === 이벤트 바인딩 ===
     btnUploadExcel.addEventListener('click', () => excelInput.click());
     excelInput.addEventListener('change', (e) => handleExcelUpload(e.target.files[0]));
@@ -1216,6 +1232,7 @@
     updateUserSwitcherUI();
     // 시작: 페이지 첫 실행/새로고침 시 문제 자동 셔플
     buildPool(true);
+    autoLoadTemplateWorkbook();
   </script>
 </body>
 </html>
