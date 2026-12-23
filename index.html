@@ -801,10 +801,9 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className =
-            'mcq-btn flex items-center gap-2 sm:gap-3 w-full text-left px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-[#e4e4e7] bg-white text-[#18181b] hover:bg-zinc-50 hover:border-zinc-400 active:scale-[0.99] transition';
+            'mcq-btn flex items-center justify-center w-full text-center px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-[#e4e4e7] bg-white text-[#18181b] hover:bg-zinc-50 hover:border-zinc-400 active:scale-[0.99] transition';
           btn.innerHTML = `
-            <span class="shrink-0 w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-zinc-100 text-[#52525b] text-[11px] sm:text-xs font-bold flex items-center justify-center tabular-nums">${i + 1}</span>
-            <span class="text-sm sm:text-sm font-medium leading-snug break-keep">${escapeHtml(choice)}</span>
+            <span class="text-base sm:text-base font-medium leading-snug break-keep">${escapeHtml(choice)}</span>
           `;
           btn.addEventListener('click', () => submitMCQ(i));
           mcqOptions.appendChild(btn);
@@ -914,15 +913,12 @@
       buttons.forEach((btn, i) => {
         btn.disabled = true;
         const val = currentChoices[i];
-        const numSpan = btn.querySelector('span');
         if (val === correctStr) {
-          btn.className = 'mcq-btn flex items-center gap-2 sm:gap-3 w-full text-left px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-emerald-400 bg-emerald-50 text-[#15803d] transition';
-          numSpan.className = 'shrink-0 w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-[#15803d] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center tabular-nums';
+          btn.className = 'mcq-btn flex items-center justify-center w-full text-center px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-emerald-400 bg-emerald-50 text-[#15803d] transition';
         } else if (i === choiceIndex && !isRight) {
-          btn.className = 'mcq-btn flex items-center gap-2 sm:gap-3 w-full text-left px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-red-300 bg-red-50 text-[#b91c1c] transition';
-          numSpan.className = 'shrink-0 w-5 h-5 sm:w-6 sm:h-6 rounded-md bg-[#b91c1c] text-white text-[11px] sm:text-xs font-bold flex items-center justify-center tabular-nums';
+          btn.className = 'mcq-btn flex items-center justify-center w-full text-center px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-red-300 bg-red-50 text-[#b91c1c] transition';
         } else {
-          btn.className = 'mcq-btn flex items-center gap-2 sm:gap-3 w-full text-left px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-[#e4e4e7] bg-white text-[#71717a] opacity-50 transition';
+          btn.className = 'mcq-btn flex items-center justify-center w-full text-center px-3 py-3 sm:px-4 sm:py-3.5 rounded-xl border border-[#e4e4e7] bg-white text-[#71717a] opacity-50 transition';
         }
       });
 
