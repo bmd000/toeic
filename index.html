@@ -364,7 +364,7 @@
       { id: 'm10', category: 'meaning', verb: 'consolidate', prompt: '다음 동사의 알맞은 뜻을 고르세요.', answer: '통합하다', explanation: 'consolidate는 부서·데이터·업무 등을 하나로 "통합하다"입니다.', example: 'The firm decided to consolidate its regional offices.', translation: '회사는 지역 사무소들을 통합하기로 결정했다.' },
 
       // transitivity (6)
-      { id: 't1', category: 'transitivity', verb: 'attend', prompt: "'attend to the meeting'은 '회의에 참석하다'라는 올바른 표현이다.", answer: false, explanation: 'attend(~에 참석하다)는 타동사이므로 전치사 없이 attend the meeting으로 씁니다.', example: 'All managers must attend the quarterly review.', translation: '모든 매니저는 분기별 검토 회의에 참석해야 한다.' },
+      { id: 't1', category: 'transitivity', verb: 'attend', prompt: 'attend는 다음 중 어느 유형의 동사인가요?', answer: '타동사', choices: ['자/타동사', '자동사', '타동사'], explanation: 'attend(~에 참석하다)는 목적어를 취하는 타동사이므로 attend the meeting처럼 전치사 없이 씁니다.', example: 'All managers must attend the quarterly review.', translation: '모든 매니저는 분기별 검토 회의에 참석해야 한다.' },
       { id: 't2', category: 'transitivity', verb: 'discuss', prompt: "'discuss about the budget'에서 about은 생략해야 문법적으로 맞다.", answer: true, explanation: 'discuss(~에 대해 논의하다)는 타동사이므로 about을 쓰지 않습니다.', example: 'The team will discuss the budget tomorrow morning.', translation: '팀은 내일 아침 예산에 대해 논의할 것이다.' },
       { id: 't3', category: 'transitivity', verb: 'mention', prompt: "'mention about the issue'는 토익에서 올바른 타동사 표현이다.", answer: false, explanation: 'mention(~을 언급하다)은 타동사이므로 about 없이 mention the issue로 씁니다.', example: 'He did not mention the delay during the meeting.', translation: '그는 회의 중에 지연에 대해 언급하지 않았다.' },
       { id: 't4', category: 'transitivity', verb: 'reach', prompt: "'reach to the station'은 '역에 도착하다'라는 자연스러운 표현이다.", answer: false, explanation: 'reach(~에 도착하다)는 타동사라 전치사 없이 바로 목적어를 취합니다.', example: 'The shipment will reach the warehouse by noon.', translation: '화물은 정오까지 창고에 도착할 것이다.' },
@@ -518,6 +518,9 @@
     let isAnswered = false;
     let currentChoices = [];
     let toastTimer = null;
+    let questionOrdinal = 0;
+    let coverageQueue = [];
+    const wrongRetrySchedule = new Map();
 
     const el = (id) => document.getElementById(id);
     const wrongBadge = el('wrongBadge');
@@ -730,6 +733,10 @@
       return shuffleArray([correctAnswer, ...distractors]);
     }
 
+    function isThreeChoiceTransitivity(q) {
+      return q && q.category === 'transitivity' && q.id === 't1';
+    }
+
     function buildPool(shouldShuffle = false) {
       allQuestions = getMergedQuestions();
       if (currentFilter === 'all') {
@@ -740,10 +747,28 @@
       } else {
         pool = allQuestions.filter((q) => q.category === currentFilter);
       }
-      if (shouldShuffle) pool = shuffleArray(pool);
-      currentIndex = 0;
+      coverageQueue = shuffleArray(pool).map((q) => q.id);
+      if (!shouldShuffle && coverageQueue.length > 1) {
+        // Keep the initial pool stable unless shuffling was explicitly requested.
+        coverageQueue = pool.map((q) => q.id);
+      }
+      const firstId = coverageQueue.shift();
+      currentIndex = Math.max(0, pool.findIndex((q) => q.id === firstId));
       updateWrongSummaryPanel();
       renderQuestion();
+    }
+
+    function removeFromCoverageQueue(questionId) {
+      coverageQueue = coverageQueue.filter((id) => id !== questionId);
+    }
+
+    function takeCoverageQuestion() {
+      if (coverageQueue.length === 0) {
+        coverageQueue = shuffleArray(pool).map((q) => q.id);
+      }
+      const nextId = coverageQueue.shift();
+      const nextIndex = pool.findIndex((q) => q.id === nextId);
+      if (nextIndex >= 0) currentIndex = nextIndex;
     }
 
     function updateFavoriteButton(q) {
@@ -761,6 +786,7 @@
     }
 
     function renderQuestion() {
+      questionOrdinal += 1;
       document.body.classList.remove('desktop-expanded');
       isAnswered = false;
       currentChoices = [];
@@ -793,22 +819,28 @@
       const q = pool[currentIndex % pool.length];
       updateFavoriteButton(q);
       categoryBadge.textContent = CATEGORY_LABEL[q.category] || q.category;
-      typeBadge.textContent = q.category === 'meaning' ? '6지선다' : q.verb || 'OX';
+      typeBadge.textContent = q.category === 'meaning'
+        ? '6지선다'
+        : isThreeChoiceTransitivity(q)
+          ? '3지선다'
+          : q.verb || 'OX';
       progressText.textContent = `${(currentIndex % pool.length) + 1} / ${pool.length}`;
       progressBar.style.width = `${(((currentIndex % pool.length) + 1) / pool.length) * 100}%`;
 
-      if (q.category === 'meaning') {
+      if (q.category === 'meaning' || isThreeChoiceTransitivity(q)) {
         targetVerbText.textContent = q.verb || '';
         targetVerb.classList.remove('hidden');
         targetVerb.classList.add('flex');
-        promptText.textContent = q.prompt || '다음 동사의 알맞은 뜻을 고르세요.';
+        promptText.textContent = q.prompt || (q.category === 'meaning' ? '다음 동사의 알맞은 뜻을 고르세요.' : '');
         promptText.className = 'text-sm sm:text-base font-medium text-[#71717a]';
 
         oxButtons.classList.add('hidden');
         mcqOptions.classList.remove('hidden');
         mcqOptions.innerHTML = '';
 
-        currentChoices = generateSixChoices(String(q.answer).trim());
+        currentChoices = isThreeChoiceTransitivity(q)
+          ? [...(q.choices || ['자/타동사', '자동사', '타동사'])]
+          : generateSixChoices(String(q.answer).trim());
         currentChoices.forEach((choice, i) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -820,7 +852,9 @@
           btn.addEventListener('click', () => submitMCQ(i));
           mcqOptions.appendChild(btn);
         });
-        shortcutHint.textContent = '키보드: 1~6 보기 선택 · Enter / Space 다음 문제';
+        shortcutHint.textContent = isThreeChoiceTransitivity(q)
+          ? '키보드: 1~3 보기 선택 · Enter / Space 다음 문제'
+          : '키보드: 1~6 보기 선택 · Enter / Space 다음 문제';
       } else {
         targetVerb.classList.add('hidden');
         targetVerb.classList.remove('flex');
@@ -851,6 +885,8 @@
       } else {
         stats.streak = 0;
         const nowIso = new Date().toISOString();
+        wrongRetrySchedule.set(q.id, questionOrdinal + 6);
+        removeFromCoverageQueue(q.id);
         const existing = wrongRecords.find((r) => r.id === q.id);
         if (existing) {
           existing.count = (Number(existing.count) || 0) + 1;
@@ -913,7 +949,7 @@
     function submitMCQ(choiceIndex) {
       if (isAnswered || pool.length === 0) return;
       const q = pool[currentIndex % pool.length];
-      if (q.category !== 'meaning' || choiceIndex < 0 || choiceIndex >= currentChoices.length) return;
+      if ((q.category !== 'meaning' && !isThreeChoiceTransitivity(q)) || choiceIndex < 0 || choiceIndex >= currentChoices.length) return;
 
       isAnswered = true;
       const correctStr = String(q.answer).trim();
@@ -954,6 +990,20 @@
 
     function nextQuestion() {
       if (pool.length === 0) return;
+      const retryTargetOrdinal = questionOrdinal + 1;
+      const retryId = Array.from(wrongRetrySchedule.entries())
+        .filter(([, dueOrdinal]) => dueOrdinal <= retryTargetOrdinal)
+        .map(([id]) => id)
+        .find((id) => pool.some((q) => q.id === id));
+
+      if (retryId) {
+        wrongRetrySchedule.delete(retryId);
+        removeFromCoverageQueue(retryId);
+        currentIndex = pool.findIndex((q) => q.id === retryId);
+        renderQuestion();
+        return;
+      }
+
       if (currentFilter === 'wrong') {
         const currentId = pool[currentIndex % pool.length]?.id;
         const unresolvedSet = new Set(getUnresolvedWrongIds());
@@ -969,7 +1019,8 @@
         renderQuestion();
         return;
       }
-      currentIndex += 1;
+
+      takeCoverageQuestion();
       renderQuestion();
     }
 
@@ -1228,8 +1279,9 @@
 
     btnShuffle.addEventListener('click', () => {
       if (pool.length <= 1) return;
-      pool = shuffleArray(pool);
-      currentIndex = 0;
+      coverageQueue = shuffleArray(pool).map((q) => q.id);
+      const nextId = coverageQueue.shift();
+      currentIndex = Math.max(0, pool.findIndex((q) => q.id === nextId));
       renderQuestion();
       showToast('문제를 무작위로 섞었습니다.');
     });
@@ -1282,7 +1334,12 @@
           submitMCQ(Number(key) - 1);
           return;
         }
-        if (q.category !== 'meaning' && (key === 'o' || key === 'x')) {
+        if (isThreeChoiceTransitivity(q) && ['1', '2', '3'].includes(key)) {
+          e.preventDefault();
+          submitMCQ(Number(key) - 1);
+          return;
+        }
+        if (q.category !== 'meaning' && !isThreeChoiceTransitivity(q) && (key === 'o' || key === 'x')) {
           e.preventDefault();
           submitOX(key === 'o');
           return;
