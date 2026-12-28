@@ -189,7 +189,7 @@
       <button type="button" data-filter="meaning" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">동사 뜻</button>
       <button type="button" data-filter="transitivity" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">자·타동사</button>
       <button type="button" data-filter="collocation" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">동사구</button>
-      <button type="button" data-filter="tense" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">시제</button>
+      <button type="button" data-filter="tense" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">시제 표현</button>
       <button type="button" data-filter="agreement" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">수·태·시</button>
       <button type="button" data-filter="wrong" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">오답+별표</button>
     </nav>
@@ -377,7 +377,7 @@
       meaning: '동사 뜻',
       transitivity: '자·타동사',
       collocation: '동사구',
-      tense: '시제',
+      tense: '시제 표현',
       agreement: '수·태·시',
     };
 
@@ -865,7 +865,9 @@
           targetVerbText.textContent = q.verb || '';
           targetVerb.classList.remove('hidden');
           targetVerb.classList.add('flex');
-          targetVerbText.className = 'text-xl sm:text-2xl font-bold tracking-tight leading-snug text-[#18181b] break-keep';
+          targetVerbText.className = q.category === 'collocation'
+            ? 'text-2xl sm:text-3xl font-bold tracking-tight leading-snug text-[#18181b] break-keep'
+            : 'text-xl sm:text-2xl font-bold tracking-tight leading-snug text-[#18181b] break-keep';
           promptText.textContent = (q.prompt || '')
             .replace(/:\s*/, ":\n")
             .replace(/\s+(\[변형\s*\d+\])/, "\n$1");
@@ -1116,25 +1118,27 @@
       if (['meaning', '뜻', '동사뜻'].includes(val)) return 'meaning';
       if (['transitivity', '자타동사', '자·타동사', '자/타동사'].includes(val)) return 'transitivity';
       if (['collocation', '전치사', '전치사덩어리'].includes(val)) return 'collocation';
-      if (['tense', '시제'].includes(val)) return 'tense';
+      if (['tense', '시제', '시제표현'].includes(val)) return 'tense';
       if (['agreement', '수태시', '수·태·시', '수/태/시'].includes(val)) return 'agreement';
       return null;
     }
 
     function getTenseChoices(row) {
+      const defaultChoices = ['단순현재', '현재진행', '단순과거', '과거진행', '현재완료', '과거완료', '미래/미래완료'];
       const numbered = [1, 2, 3, 4, 5, 6, 7].map((number) =>
         String(getExcelRowValue(row, `choice${number}`) ?? '').trim()
       );
       if (numbered.every(Boolean)) return numbered;
 
       const raw = String(getExcelRowValue(row, 'choices') || getExcelRowValue(row, 'options') || '').trim();
-      if (!raw) return [];
+      if (!raw) return defaultChoices;
       const choices = raw.includes('||')
         ? raw.split('||')
         : raw.includes(',')
           ? raw.split(',')
           : raw.split(/\r?\n/);
-      return choices.map((choice) => choice.trim()).filter(Boolean);
+      const parsed = choices.map((choice) => choice.trim()).filter(Boolean);
+      return parsed.length === 7 ? parsed : defaultChoices;
     }
 
     function normalizeOXAnswer(raw) {
