@@ -188,7 +188,7 @@
       <button type="button" data-filter="all" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">전체</button>
       <button type="button" data-filter="meaning" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">동사 뜻</button>
       <button type="button" data-filter="transitivity" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">자·타동사</button>
-      <button type="button" data-filter="collocation" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">전치사 덩어리</button>
+      <button type="button" data-filter="collocation" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">동사구</button>
       <button type="button" data-filter="agreement" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">수·태·시</button>
       <button type="button" data-filter="wrong" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">오답+별표</button>
     </nav>
@@ -230,7 +230,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button id="favoriteButton" type="button" class="hidden px-2 py-1 rounded-md border border-[#e4e4e7] bg-white text-xs font-semibold text-[#71717a] hover:bg-amber-50 hover:border-amber-300 transition" aria-pressed="false">☆ 별표</button>
-            <span id="progressText" class="text-xs font-semibold text-[#71717a] tabular-nums">0 / 0</span>
+            <span id="progressText" class="text-xs font-semibold text-[#71717a] tabular-nums">0문제</span>
           </div>
         </div>
 
@@ -372,7 +372,7 @@
     const CATEGORY_LABEL = {
       meaning: '동사 뜻',
       transitivity: '자·타동사',
-      collocation: '전치사 덩어리',
+      collocation: '동사구',
       agreement: '수·태·시',
     };
 
@@ -684,6 +684,7 @@
       statStreak.textContent = String(stats.streak);
       statWrongTotal.textContent = String(cumulativeWrong);
       statTotal.textContent = String(allQuestions.length);
+      progressText.textContent = `${stats.totalAnswered}문제`;
 
       if (customQuestions.length > 0) {
         btnClearUpload.classList.remove('hidden');
@@ -778,7 +779,7 @@
       if (pool.length === 0) {
         categoryBadge.textContent = currentFilter === 'wrong' ? '오답 노트' : '안내';
         typeBadge.textContent = '';
-        progressText.textContent = '0 / 0';
+        progressText.textContent = `${stats.totalAnswered}문제`;
         progressBar.style.width = '0%';
         targetVerb.classList.add('hidden');
         targetVerb.classList.remove('flex');
@@ -805,7 +806,7 @@
         : isThreeChoiceTransitivity(q)
           ? '3지선다'
           : q.verb || 'OX';
-      progressText.textContent = `${(currentIndex % pool.length) + 1} / ${pool.length}`;
+      progressText.textContent = `${stats.totalAnswered}문제`;
       progressBar.style.width = `${(((currentIndex % pool.length) + 1) / pool.length) * 100}%`;
 
       if (q.category === 'meaning' || isThreeChoiceTransitivity(q)) {
@@ -813,7 +814,7 @@
         targetVerb.classList.remove('hidden');
         targetVerb.classList.add('flex');
         promptText.textContent = q.prompt || (q.category === 'meaning' ? '다음 동사의 알맞은 뜻을 고르세요.' : '');
-        promptText.className = 'text-sm sm:text-base font-medium text-[#71717a]';
+        promptText.className = 'text-sm sm:text-base font-bold text-[#18181b]';
 
         oxButtons.classList.add('hidden');
         mcqOptions.classList.remove('hidden');
@@ -840,13 +841,23 @@
           ? '키보드: 1~3 보기 선택 · Enter / Space 다음 문제'
           : '키보드: 1~6 보기 선택 · Enter / Space 다음 문제';
       } else {
-        targetVerb.classList.add('hidden');
-        targetVerb.classList.remove('flex');
-        targetVerbText.textContent = '';
-        promptText.textContent = (q.prompt || '')
-          .replace(/:\s*/, ":\n")
-          .replace(/\s+(\[변형\s*\d+\])/, "\n$1");
-        promptText.className = 'text-lg sm:text-[21px] font-semibold leading-relaxed text-[#18181b] break-keep whitespace-pre-line';
+        if (q.category === 'collocation' || q.category === 'agreement') {
+          targetVerbText.textContent = q.verb || '';
+          targetVerb.classList.remove('hidden');
+          targetVerb.classList.add('flex');
+          promptText.textContent = (q.prompt || '')
+            .replace(/:\s*/, ":\n")
+            .replace(/\s+(\[변형\s*\d+\])/, "\n$1");
+          promptText.className = 'text-sm sm:text-base font-bold leading-relaxed text-[#18181b] break-keep whitespace-pre-line';
+        } else {
+          targetVerb.classList.add('hidden');
+          targetVerb.classList.remove('flex');
+          targetVerbText.textContent = '';
+          promptText.textContent = (q.prompt || '')
+            .replace(/:\s*/, ":\n")
+            .replace(/\s+(\[변형\s*\d+\])/, "\n$1");
+          promptText.className = 'text-lg sm:text-[21px] font-bold leading-relaxed text-[#18181b] break-keep whitespace-pre-line';
+        }
 
         mcqOptions.classList.add('hidden');
         oxButtons.classList.remove('hidden');
