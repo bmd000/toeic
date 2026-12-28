@@ -1304,12 +1304,39 @@
         return;
       }
       try {
-        const response = await fetch('./toeic_verbs_600_template.xlsx', { cache: 'no-store' });
-        if (!response.ok) throw new Error(`템플릿 응답 오류: ${response.status}`);
+        const candidates = ['TOEIC_verbs_v2.xlsx', './TOEIC_verbs_v2.xlsx'];
+        let response = null;
+        for (const candidate of candidates) {
+          const result = await fetch(candidate, { cache: 'no-store' });
+          if (result.ok) {
+            response = result;
+            break;
+          }
+        }
+
+        if (!response) {
+          const directoryResponse = await fetch('./', { cache: 'no-store' });
+          if (directoryResponse.ok) {
+            const html = await directoryResponse.text();
+            const matches = Array.from(html.matchAll(/href=["']([^"'?#]+\.xlsx)["']/gi))
+              .map((match) => decodeURIComponent(match[1]))
+              .filter((name) => /^TOEIC_verbs/i.test(name.split('/').pop()));
+
+            for (const name of matches) {
+              const result = await fetch(name, { cache: 'no-store' });
+              if (result.ok) {
+                response = result;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!response) throw new Error('TOEIC_verbs로 시작하는 엑셀을 찾지 못했습니다.');
         const blob = await response.blob();
         handleExcelUpload(blob);
       } catch (_) {
-        showToast('같은 폴더 템플릿을 자동으로 불러오지 못했습니다.');
+        showToast('같은 폴더에서 TOEIC_verbs로 시작하는 엑셀을 자동으로 불러오지 못했습니다.');
       }
     }
 
