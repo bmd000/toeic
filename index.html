@@ -189,6 +189,7 @@
       <button type="button" data-filter="meaning" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">동사 뜻</button>
       <button type="button" data-filter="transitivity" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">자·타동사</button>
       <button type="button" data-filter="collocation" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">동사구</button>
+      <button type="button" data-filter="tense" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">시제</button>
       <button type="button" data-filter="agreement" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">수·태·시</button>
       <button type="button" data-filter="wrong" class="tab-btn shrink-0 px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium border transition">오답+별표</button>
     </nav>
@@ -367,12 +368,16 @@
 
       // agreement (1)
       { id: 'a1', category: 'agreement', verb: 'the number of', prompt: "'The number of applicants are increasing.'은 수일치가 올바른 문장이다.", answer: false, explanation: 'the number of + 복수명사는 단수 취급하므로 is가 맞습니다.', example: 'The number of applicants is increasing steadily.', translation: '지원자 수가 꾸준히 증가하고 있다.' },
+
+      // tense (1)
+      { id: 's1', category: 'tense', verb: 'has worked', prompt: '다음 표현에 가장 알맞은 시제를 고르세요.', answer: '현재완료', choices: ['단순현재', '현재진행', '단순과거', '과거진행', '현재완료', '과거완료', '미래/미래완료'], explanation: '과거의 시작 시점부터 현재까지 계속되는 일이나 경험에는 현재완료를 씁니다.', example: 'She has worked at this company since 2021.', translation: '그녀는 2021년부터 이 회사에서 근무해 왔다.' },
     ];
 
     const CATEGORY_LABEL = {
       meaning: '동사 뜻',
       transitivity: '자·타동사',
       collocation: '동사구',
+      tense: '시제',
       agreement: '수·태·시',
     };
 
@@ -719,6 +724,10 @@
       return q && q.category === 'transitivity';
     }
 
+    function isSevenChoiceTense(q) {
+      return q && q.category === 'tense';
+    }
+
     function buildPool(shouldShuffle = false) {
       allQuestions = getMergedQuestions();
       if (currentFilter === 'all') {
@@ -809,7 +818,7 @@
       progressText.textContent = `${stats.totalAnswered}문제`;
       progressBar.style.width = `${(((currentIndex % pool.length) + 1) / pool.length) * 100}%`;
 
-      if (q.category === 'meaning' || isThreeChoiceTransitivity(q)) {
+      if (q.category === 'meaning' || isThreeChoiceTransitivity(q) || isSevenChoiceTense(q)) {
         targetVerbText.textContent = q.verb || '';
         targetVerb.classList.remove('hidden');
         targetVerb.classList.add('flex');
@@ -826,7 +835,15 @@
 
         currentChoices = isThreeChoiceTransitivity(q)
           ? [...(q.choices || ['자/타동사', '자동사', '타동사'])]
-          : generateSixChoices(String(q.answer).trim());
+          : isSevenChoiceTense(q)
+            ? (() => {
+                const correctAnswer = String(q.answer).trim();
+                const distractors = shuffleArray(
+                  (q.choices || []).filter((choice) => String(choice).trim() !== correctAnswer)
+                ).slice(0, 3);
+                return shuffleArray([correctAnswer, ...distractors]);
+              })()
+            : generateSixChoices(String(q.answer).trim());
         currentChoices.forEach((choice, i) => {
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -840,7 +857,9 @@
         });
         shortcutHint.textContent = isThreeChoiceTransitivity(q)
           ? '키보드: 1~3 보기 선택 · Enter / Space 다음 문제'
-          : '키보드: 1~6 보기 선택 · Enter / Space 다음 문제';
+          : isSevenChoiceTense(q)
+            ? '키보드: 1~4 보기 선택 · Enter / Space 다음 문제'
+            : '키보드: 1~6 보기 선택 · Enter / Space 다음 문제';
       } else {
         if (q.category === 'collocation' || q.category === 'agreement') {
           targetVerbText.textContent = q.verb || '';
@@ -946,7 +965,7 @@
     function submitMCQ(choiceIndex) {
       if (isAnswered || pool.length === 0) return;
       const q = pool[currentIndex % pool.length];
-      if ((q.category !== 'meaning' && !isThreeChoiceTransitivity(q)) || choiceIndex < 0 || choiceIndex >= currentChoices.length) return;
+      if ((q.category !== 'meaning' && !isThreeChoiceTransitivity(q) && !isSevenChoiceTense(q)) || choiceIndex < 0 || choiceIndex >= currentChoices.length) return;
 
       isAnswered = true;
       const correctStr = String(q.answer).trim();
@@ -973,7 +992,7 @@
     function submitOX(userAnswer) {
       if (isAnswered || pool.length === 0) return;
       const q = pool[currentIndex % pool.length];
-      if (q.category === 'meaning' || isThreeChoiceTransitivity(q)) return;
+      if (q.category === 'meaning' || isThreeChoiceTransitivity(q) || isSevenChoiceTense(q)) return;
 
       isAnswered = true;
       const correctBool = Boolean(q.answer);
@@ -1097,8 +1116,25 @@
       if (['meaning', '뜻', '동사뜻'].includes(val)) return 'meaning';
       if (['transitivity', '자타동사', '자·타동사', '자/타동사'].includes(val)) return 'transitivity';
       if (['collocation', '전치사', '전치사덩어리'].includes(val)) return 'collocation';
+      if (['tense', '시제'].includes(val)) return 'tense';
       if (['agreement', '수태시', '수·태·시', '수/태/시'].includes(val)) return 'agreement';
       return null;
+    }
+
+    function getTenseChoices(row) {
+      const numbered = [1, 2, 3, 4, 5, 6, 7].map((number) =>
+        String(getExcelRowValue(row, `choice${number}`) ?? '').trim()
+      );
+      if (numbered.every(Boolean)) return numbered;
+
+      const raw = String(getExcelRowValue(row, 'choices') || getExcelRowValue(row, 'options') || '').trim();
+      if (!raw) return [];
+      const choices = raw.includes('||')
+        ? raw.split('||')
+        : raw.includes(',')
+          ? raw.split(',')
+          : raw.split(/\r?\n/);
+      return choices.map((choice) => choice.trim()).filter(Boolean);
     }
 
     function normalizeOXAnswer(raw) {
@@ -1184,6 +1220,16 @@
                 return;
               }
               parsedAnswer = ans;
+            } else if (category === 'tense') {
+              const ans = String(answerRaw ?? '').trim();
+              const choices = getTenseChoices(row);
+              if (!prompt || !ans || choices.length !== 7 || !choices.includes(ans)) {
+                skipped += 1;
+                skipReasons.add('tense choices');
+                return;
+              }
+              parsedAnswer = ans;
+              row._tenseChoices = choices;
             } else {
               const ox = normalizeOXAnswer(answerRaw);
               if (!prompt || ox === null) {
@@ -1202,7 +1248,9 @@
               answer: parsedAnswer,
               choices: category === 'transitivity'
                 ? ['자/타동사', '자동사', '타동사']
-                : undefined,
+                : category === 'tense'
+                  ? (row._tenseChoices || getTenseChoices(row))
+                  : undefined,
               explanation,
               example,
               translation,
@@ -1240,6 +1288,7 @@
         { id: 'm101', category: 'meaning', verb: 'delegate', prompt: '다음 동사의 알맞은 뜻을 고르세요.', answer: '위임하다', explanation: '업무나 권한을 맡길 때 씁니다.', example: 'Managers should delegate routine tasks.', translation: '관리자들은 일상적인 업무를 위임해야 한다.' },
         { id: 't101', category: 'transitivity', verb: 'contact', prompt: 'contact는 다음 중 어느 유형의 동사인가요?', answer: '타동사', explanation: 'contact는 목적어를 취하는 타동사입니다.', example: 'Please contact us anytime.', translation: '언제든 연락해 주세요.' },
         { id: 'c101', category: 'collocation', verb: 'object to', prompt: "'object to the proposal'은 제안에 반대한다는 뜻이다.", answer: 'TRUE', explanation: 'object to + 명사/동명사입니다.', example: 'Members objected to the schedule.', translation: '위원들이 일정에 반대했다.' },
+        { id: 's101', category: 'tense', verb: 'has worked', prompt: '다음 표현에 가장 알맞은 시제를 고르세요.', answer: '현재완료', choice1: '단순현재', choice2: '현재진행', choice3: '단순과거', choice4: '과거진행', choice5: '현재완료', choice6: '과거완료', choice7: '미래/미래완료', explanation: '과거의 시작 시점부터 현재까지 계속되는 일에는 현재완료를 씁니다.', example: 'She has worked here since 2021.', translation: '그녀는 2021년부터 여기서 근무해 왔다.' },
         { id: 'a101', category: 'agreement', verb: 'every', prompt: "'Every employee are required to attend.'는 수일치가 맞다.", answer: 'X', explanation: 'every + 단수명사는 단수 취급합니다.', example: 'Every employee is required to attend.', translation: '모든 직원은 참석해야 한다.' },
       ];
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -1369,7 +1418,12 @@
           submitMCQ(Number(key) - 1);
           return;
         }
-        if (q.category !== 'meaning' && !isThreeChoiceTransitivity(q) && (key === 'o' || key === 'x')) {
+        if (isSevenChoiceTense(q) && ['1', '2', '3', '4'].includes(key)) {
+          e.preventDefault();
+          submitMCQ(Number(key) - 1);
+          return;
+        }
+        if (q.category !== 'meaning' && !isThreeChoiceTransitivity(q) && !isSevenChoiceTense(q) && (key === 'o' || key === 'x')) {
           e.preventDefault();
           submitOX(key === 'o');
           return;
