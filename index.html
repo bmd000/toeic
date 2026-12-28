@@ -231,7 +231,7 @@
           </div>
           <div class="flex items-center gap-2">
             <button id="favoriteButton" type="button" class="hidden px-2 py-1 rounded-md border border-[#e4e4e7] bg-white text-xs font-semibold text-[#71717a] hover:bg-amber-50 hover:border-amber-300 transition" aria-pressed="false">☆ 별표</button>
-            <span id="progressText" class="text-xs font-semibold text-[#71717a] tabular-nums">0문제</span>
+            <span id="progressText" class="text-xs font-semibold text-[#71717a] tabular-nums">0 / 0</span>
           </div>
         </div>
 
@@ -507,6 +507,7 @@
     let questionOrdinal = 0;
     let coverageQueue = [];
     const wrongRetrySchedule = new Map();
+    const answeredIdsByFilter = new Map();
 
     const el = (id) => document.getElementById(id);
     const wrongBadge = el('wrongBadge');
@@ -597,7 +598,6 @@
     }
 
     speakExampleButton.addEventListener('click', () => speakText(exampleEn.textContent));
-
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -629,6 +629,23 @@
 
     function getCumulativeWrongCount() {
       return wrongRecords.reduce((sum, r) => sum + (Number(r.count) || 0), 0);
+    }
+
+    function getFilterAnsweredCount(filter) {
+      return answeredIdsByFilter.get(filter)?.size || 0;
+    }
+
+    function getFilterTotalCount(filter) {
+      if (filter === 'all') return allQuestions.length;
+      if (filter === 'wrong') return pool.length;
+      return allQuestions.filter((q) => q.category === filter).length;
+    }
+
+    function updateFilterProgress() {
+      if (!progressText) return;
+      const total = getFilterTotalCount(currentFilter);
+      const answered = getFilterAnsweredCount(currentFilter);
+      progressText.textContent = `${Math.min(answered, total)} / ${total}`;
     }
 
     function updateWrongSummaryPanel() {
@@ -689,7 +706,7 @@
       statStreak.textContent = String(stats.streak);
       statWrongTotal.textContent = String(cumulativeWrong);
       statTotal.textContent = String(allQuestions.length);
-      progressText.textContent = `${stats.totalAnswered}문제`;
+      updateFilterProgress();
 
       if (customQuestions.length > 0) {
         btnClearUpload.classList.remove('hidden');
@@ -788,7 +805,7 @@
       if (pool.length === 0) {
         categoryBadge.textContent = currentFilter === 'wrong' ? '오답 노트' : '안내';
         typeBadge.textContent = '';
-        progressText.textContent = `${stats.totalAnswered}문제`;
+        updateFilterProgress();
         progressBar.style.width = '0%';
         targetVerb.classList.add('hidden');
         targetVerb.classList.remove('flex');
@@ -815,7 +832,7 @@
         : isThreeChoiceTransitivity(q)
           ? '3지선다'
           : q.verb || 'OX';
-      progressText.textContent = `${stats.totalAnswered}문제`;
+      updateFilterProgress();
       progressBar.style.width = `${(((currentIndex % pool.length) + 1) / pool.length) * 100}%`;
 
       if (q.category === 'meaning' || isThreeChoiceTransitivity(q) || isSevenChoiceTense(q)) {
@@ -891,6 +908,13 @@
     }
 
     function recordAnswer(q, isRight, userAnswerStr, correctAnswerStr) {
+      const filterSet = answeredIdsByFilter.get(currentFilter) || new Set();
+      filterSet.add(q.id);
+      answeredIdsByFilter.set(currentFilter, filterSet);
+
+      const allSet = answeredIdsByFilter.get('all') || new Set();
+      allSet.add(q.id);
+      answeredIdsByFilter.set('all', allSet);
       stats.totalAnswered += 1;
       if (isRight) {
         stats.totalCorrect += 1;
@@ -1402,6 +1426,7 @@
     el('btnConfirmReset').addEventListener('click', () => {
       wrongRecords = [];
       stats = { totalAnswered: 0, totalCorrect: 0, streak: 0 };
+      answeredIdsByFilter.clear();
       saveWrongRecords();
       saveStats();
       resetModal.classList.add('hidden');
