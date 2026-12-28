@@ -715,7 +715,7 @@
     }
 
     function isThreeChoiceTransitivity(q) {
-      return q && q.category === 'transitivity' && q.id === 't1';
+      return q && q.category === 'transitivity';
     }
 
     function buildPool(shouldShuffle = false) {
@@ -960,7 +960,7 @@
     function submitOX(userAnswer) {
       if (isAnswered || pool.length === 0) return;
       const q = pool[currentIndex % pool.length];
-      if (q.category === 'meaning') return;
+      if (q.category === 'meaning' || isThreeChoiceTransitivity(q)) return;
 
       isAnswered = true;
       const correctBool = Boolean(q.answer);
@@ -1143,6 +1143,13 @@
                 return;
               }
               parsedAnswer = ans;
+            } else if (category === 'transitivity') {
+              const ans = String(row.answer ?? '').trim();
+              if (!prompt || !['자/타동사', '자동사', '타동사'].includes(ans)) {
+                skipped += 1;
+                return;
+              }
+              parsedAnswer = ans;
             } else {
               const ox = normalizeOXAnswer(row.answer);
               if (!prompt || ox === null) {
@@ -1158,6 +1165,9 @@
               verb,
               prompt: category === 'meaning' && !prompt ? '다음 동사의 알맞은 뜻을 고르세요.' : prompt,
               answer: parsedAnswer,
+              choices: category === 'transitivity'
+                ? ['자/타동사', '자동사', '타동사']
+                : undefined,
               explanation,
               example,
               translation,
@@ -1192,7 +1202,7 @@
       }
       const rows = [
         { id: 'm101', category: 'meaning', verb: 'delegate', prompt: '다음 동사의 알맞은 뜻을 고르세요.', answer: '위임하다', explanation: '업무나 권한을 맡길 때 씁니다.', example: 'Managers should delegate routine tasks.', translation: '관리자들은 일상적인 업무를 위임해야 한다.' },
-        { id: 't101', category: 'transitivity', verb: 'contact', prompt: "'contact with us'에서 with는 생략해야 한다.", answer: 'O', explanation: 'contact는 타동사입니다.', example: 'Please contact us anytime.', translation: '언제든 연락해 주세요.' },
+        { id: 't101', category: 'transitivity', verb: 'contact', prompt: 'contact는 다음 중 어느 유형의 동사인가요?', answer: '타동사', explanation: 'contact는 목적어를 취하는 타동사입니다.', example: 'Please contact us anytime.', translation: '언제든 연락해 주세요.' },
         { id: 'c101', category: 'collocation', verb: 'object to', prompt: "'object to the proposal'은 제안에 반대한다는 뜻이다.", answer: 'TRUE', explanation: 'object to + 명사/동명사입니다.', example: 'Members objected to the schedule.', translation: '위원들이 일정에 반대했다.' },
         { id: 'a101', category: 'agreement', verb: 'every', prompt: "'Every employee are required to attend.'는 수일치가 맞다.", answer: 'X', explanation: 'every + 단수명사는 단수 취급합니다.', example: 'Every employee is required to attend.', translation: '모든 직원은 참석해야 한다.' },
       ];
