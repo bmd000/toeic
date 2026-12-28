@@ -516,6 +516,7 @@
     let allQuestions = getMergedQuestions();
 
     let currentFilter = 'all';
+    let wrongOnlyMode = false;
     let pool = [];
     let currentIndex = 0;
     let isAnswered = false;
@@ -839,7 +840,7 @@
         pool = [...allQuestions];
       } else if (currentFilter === 'wrong') {
         const unresolvedSet = new Set(getUnresolvedWrongIds());
-        pool = allQuestions.filter((q) => unresolvedSet.has(q.id) || favoriteIds.has(q.id));
+        pool = allQuestions.filter((q) => unresolvedSet.has(q.id) || (!wrongOnlyMode && favoriteIds.has(q.id)));
       } else {
         pool = allQuestions.filter((q) => q.category === currentFilter);
       }
@@ -1138,7 +1139,7 @@
       if (currentFilter === 'wrong') {
         const currentId = pool[currentIndex % pool.length]?.id;
         const unresolvedSet = new Set(getUnresolvedWrongIds());
-        pool = allQuestions.filter((q) => unresolvedSet.has(q.id));
+        pool = allQuestions.filter((q) => unresolvedSet.has(q.id) || (!wrongOnlyMode && favoriteIds.has(q.id)));
         if (pool.length === 0) {
           currentIndex = 0;
           renderQuestion();
@@ -1481,6 +1482,7 @@
     });
 
     wrongBadge.addEventListener('click', () => {
+      wrongOnlyMode = true;
       currentFilter = 'wrong';
       tabButtons.forEach((tab) => {
         tab.classList.toggle('active', tab.dataset.filter === 'wrong');
@@ -1499,6 +1501,9 @@
     tabButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
         currentFilter = btn.dataset.filter;
+        if (btn.dataset.filter === 'wrong') {
+          wrongOnlyMode = false;
+        }
         buildPool(true);
       });
     });
