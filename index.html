@@ -1096,6 +1096,22 @@
       return null;
     }
 
+    function normalizeTransitivityAnswer(raw) {
+      const compact = String(raw ?? '').trim().replace(/\s+/g, '').replace(/[·／/]/g, '/');
+      if (['자/타동사', '자타동사'].includes(compact)) return '자/타동사';
+      if (compact === '자동사') return '자동사';
+      if (compact === '타동사') return '타동사';
+      return null;
+    }
+
+    function getExcelRowValue(row, name) {
+      if (Object.prototype.hasOwnProperty.call(row, name)) return row[name];
+      const key = Object.keys(row).find((candidate) =>
+        String(candidate).trim().toLowerCase() === name.toLowerCase()
+      );
+      return key === undefined ? '' : row[key];
+    }
+
     function handleExcelUpload(file) {
       if (!file) return;
       if (typeof XLSX === 'undefined') {
@@ -1121,39 +1137,45 @@
           let added = 0;
           let updated = 0;
           let skipped = 0;
+          let skipReasons = new Set();
 
           rows.forEach((row, idx) => {
-            const category = normalizeCategory(row.category);
+            const category = normalizeCategory(getExcelRowValue(row, 'category'));
             if (!category) {
               skipped += 1;
+              skipReasons.add('category');
               return;
             }
-            const id = String(row.id ?? '').trim() || `xl_${Date.now()}_${idx}`;
-            const verb = String(row.verb ?? '').trim();
-            const prompt = String(row.prompt ?? '').trim();
-            const explanation = String(row.explanation ?? '').trim();
-            const example = String(row.example ?? '').trim();
-            const translation = String(row.translation ?? '').trim();
+            const id = String(getExcelRowValue(row, 'id') ?? '').trim() || `xl_${Date.now()}_${idx}`;
+            const verb = String(getExcelRowValue(row, 'verb') ?? '').trim();
+            const prompt = String(getExcelRowValue(row, 'prompt') ?? '').trim();
+            const explanation = String(getExcelRowValue(row, 'explanation') ?? '').trim();
+            const example = String(getExcelRowValue(row, 'example') ?? '').trim();
+            const translation = String(getExcelRowValue(row, 'translation') ?? '').trim();
+            const answerRaw = getExcelRowValue(row, 'answer');
 
             let parsedAnswer;
             if (category === 'meaning') {
-              const ans = String(row.answer ?? '').trim();
+              const ans = String(answerRaw ?? '').trim();
               if (!verb || !ans) {
                 skipped += 1;
+                skipReasons.add('meaning');
                 return;
               }
               parsedAnswer = ans;
             } else if (category === 'transitivity') {
-              const ans = String(row.answer ?? '').trim();
-              if (!prompt || !['자/타동사', '자동사', '타동사'].includes(ans)) {
+              const ans = normalizeTransitivityAnswer(answerRaw);
+              if (!prompt || ans === null) {
                 skipped += 1;
+                skipReasons.add('transitivity answer');
                 return;
               }
               parsedAnswer = ans;
             } else {
-              const ox = normalizeOXAnswer(row.answer);
+              const ox = normalizeOXAnswer(answerRaw);
               if (!prompt || ox === null) {
                 skipped += 1;
+                skipReasons.add('OX answer');
                 return;
               }
               parsedAnswer = ox;
@@ -1185,7 +1207,8 @@
           saveCustomQuestions();
           buildPool(false);
           const skipMsg = skipped > 0 ? ` (건너뜀 ${skipped}개)` : '';
-          showToast(`업로드 완료: 추가 ${added}개, 갱신 ${updated}개${skipMsg}`);
+          const reasonMsg = skipReasons.size > 0 ? ` [사유: ${Array.from(skipReasons).join(', ')}]` : '';
+          showToast(`업로드 완료: 추가 ${added}개, 갱신 ${updated}개${skipMsg}${reasonMsg}`);
         } catch (_) {
           showToast('엑셀 파일을 읽는 중 오류가 발생했습니다.');
         } finally {
